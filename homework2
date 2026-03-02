@@ -1,0 +1,126 @@
+<?php
+$products = [
+        ['id' => 1, 'name' => 'Книга "PHP для начинающих"', 'price' => 500, 'tags' => ['php', 'книга', 'программирование']],
+        ['id' => 2, 'name' => 'Ноутбук Dell', 'price' => 45000, 'tags' => ['ноутбук', 'dell', 'электроника']],
+        ['id' => 3, 'name' => 'Мышь беспроводная', 'price' => 1500, 'tags' => ['мышь', 'беспроводная', 'электроника']],
+        ['id' => 4, 'name' => 'Клавиатура механическая', 'price' => 3500, 'tags' => ['клавиатура', 'механическая', 'электроника']],
+        ['id' => 5, 'name' => 'Монитор 24"', 'price' => 12000, 'tags' => ['монитор', '24', 'электроника']],
+        ['id' => 6, 'name' => 'Наушники Sony', 'price' => 5000, 'tags' => ['наушники', 'sony', 'аудио']],
+        ['id' => 7, 'name' => 'Книга "JavaScript для детей"', 'price' => 800, 'tags' => ['js', 'книга', 'программирование']],
+        ['id' => 8, 'name' => 'Внешний диск 1TB', 'price' => 4000, 'tags' => ['диск', 'hdd', 'хранилище']],
+        ['id' => 9, 'name' => 'Коврик для мыши', 'price' => 300, 'tags' => ['коврик', 'аксессуар']],
+        ['id' => 10, 'name' => 'Книга "Изучаем SQL"', 'price' => 600, 'tags' => ['sql', 'книга', 'базы данных']],
+        ['id' => 11, 'name' => 'Микрофон USB', 'price' => 2500, 'tags' => ['микрофон', 'usb', 'аудио']],
+        ['id' => 12, 'name' => 'Книга "HTML и CSS"', 'price' => 450, 'tags' => ['html', 'css', 'книга']],
+        ['id' => 13, 'name' => 'SSD диск 256GB', 'price' => 3500, 'tags' => ['ssd', 'диск', 'хранилище']],
+        ['id' => 14, 'name' => 'Веб-камера HD', 'price' => 1800, 'tags' => ['камера', 'веб', 'электроника']],
+        ['id' => 15, 'name' => 'Книга "Python для начинающих"', 'price' => 550, 'tags' => ['python', 'книга', 'программирование']],
+];
+$search = $_GET['q'] ?? '';
+$minPrice = isset($_GET['min']) ? (float)$_GET['min'] : 0;
+$maxPrice = isset($_GET['max']) ? (float)$_GET['max'] : PHP_FLOAT_MAX;
+$sortBy = $_GET['sort'] ?? 'name';
+$sortDir = $_GET['dir'] ?? 'asc';
+$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+$perPage = isset($_GET['perPage']) ? (int)$_GET['perPage'] : 5;
+
+$filteredProducts = [];
+foreach ($products as $product) {
+    $foundInName = false;
+    $foundInTags = false;
+
+    if ($search !== '') {
+        if (stripos($product['name'], $search) !== false) {
+            $foundInName = true;
+        }
+        foreach ($product['tags'] as $tag) {
+            if (stripos($tag, $search) !== false) {
+                $foundInTags = true;
+                break;
+            }
+        }
+        if (!$foundInName && !$foundInTags) {
+            continue;
+        }
+    }
+    if ($product['price'] < $minPrice || $product['price'] > $maxPrice) {
+        continue;
+    }
+
+    $filteredProducts[] = $product;
+}
+
+usort($filteredProducts, function($a, $b) use ($sortBy, $sortDir) {
+    if ($sortBy === 'price') {
+        $result = $a['price'] <=> $b['price'];
+    } else {
+        $result = strcasecmp($a['name'], $b['name']);
+    }
+
+    return $sortDir === 'desc' ? -$result : $result;
+});
+$totalItems = count($filteredProducts);
+$totalPages = ceil($totalItems / $perPage);
+$page = max(1, min($page, $totalPages));
+$offset = ($page - 1) * $perPage;
+$pagedProducts = array_slice($filteredProducts, $offset, $perPage);
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Список товаров</title>
+
+</head>
+<body>
+
+<div class="filters">
+    <h3>Фильтры:</h3>
+    <p>
+        Поиск: <strong><?php echo htmlspecialchars($search ?: 'не задан'); ?></strong> |
+        Цена: от <strong><?php echo $minPrice ?: '0'; ?></strong> до <strong><?php echo $maxPrice != PHP_FLOAT_MAX ? $maxPrice : '∞'; ?></strong> |
+        Сортировка: <strong><?php echo $sortBy; ?></strong> (<strong><?php echo $sortDir; ?></strong>) |
+        Страница: <strong><?php echo $page; ?></strong> из <strong><?php echo $totalPages; ?></strong> |
+        На странице: <strong><?php echo $perPage; ?></strong>
+    </p>
+</div>
+
+<h2>Товары (<?php echo $totalItems; ?> найдено, показано <?php echo count($pagedProducts); ?>)</h2>
+
+<?php if (empty($pagedProducts)): ?>
+    <p>Товары не найдены</p>
+<?php else: ?>
+    <?php foreach ($pagedProducts as $product): ?>
+        <div class="product">
+            <h3><?php echo htmlspecialchars($product['name']); ?></h3>
+            <p class="price">Цена: <?php echo $product['price']; ?> руб.</p>
+            <p class="tags">Теги: <?php echo htmlspecialchars(implode(', ', $product['tags'])); ?></p>
+        </div>
+    <?php endforeach; ?>
+
+    <div class="pagination">
+        <p>Страница <?php echo $page; ?> из <?php echo $totalPages; ?></p>
+        <div>
+            <?php if ($page > 1): ?>
+                <a href="?<?php echo http_build_query(array_merge($_GET, ['page' => 1])); ?>">« Первая</a>
+                <a href="?<?php echo http_build_query(array_merge($_GET, ['page' => $page - 1])); ?>">‹ Предыдущая</a>
+            <?php endif; ?>
+
+            <?php for ($i = max(1, $page - 2); $i <= min($totalPages, $page + 2); $i++): ?>
+                <?php if ($i == $page): ?>
+                    <span class="current"><?php echo $i; ?></span>
+                <?php else: ?>
+                    <a href="?<?php echo http_build_query(array_merge($_GET, ['page' => $i])); ?>"><?php echo $i; ?></a>
+                <?php endif; ?>
+            <?php endfor; ?>
+
+            <?php if ($page < $totalPages): ?>
+                <a href="?<?php echo http_build_query(array_merge($_GET, ['page' => $page + 1])); ?>">Следующая ›</a>
+                <a href="?<?php echo http_build_query(array_merge($_GET, ['page' => $totalPages])); ?>">Последняя »</a>
+            <?php endif; ?>
+        </div>
+    </div>
+<?php endif; ?>
+
+</body>
+</html>
